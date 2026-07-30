@@ -1,7 +1,41 @@
-node_modules
-dist
-.DS_Store
-.env
+# --- Dépendances ---
+node_modules/
 
-# Ignore the output video from Git but not videos you import into src/.
-out
+# --- Build / sorties de rendu ---
+dist/
+out/
+build/
+.remotion/
+
+# --- Environnement ---
+.env
+.env.*
+!.env.example
+
+# --- Médias générés (scènes IA, récitations) ---
+# Binaires lourds : régénérés par le pipeline, jamais versionnés.
+assets/scenes/*
+assets/audio/*
+!assets/scenes/.gitkeep
+!assets/audio/.gitkeep
+
+# --- Caches outils ---
+.cache/
+.parcel-cache/
+*.tsbuildinfo
+.eslintcache
+
+# --- Logs ---
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- OS / éditeurs ---
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json

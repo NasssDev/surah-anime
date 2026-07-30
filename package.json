@@ -1,33 +1,21 @@
 {
-  "name": "remotion",
+  "name": "surah-anime",
   "version": "1.0.0",
-  "description": "My Remotion video",
-  "repository": {},
-  "license": "UNLICENSED",
+  "description": "Vidéos illustrant les sourates du Coran, style anime shonen",
   "private": true,
-  "dependencies": {
-    "@remotion/cli": "4.0.494",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "remotion": "4.0.494",
-    "@remotion/tailwind-v4": "4.0.494",
-    "tailwindcss": "4.0.0"
-  },
-  "devDependencies": {
-    "@remotion/eslint-config-flat": "4.0.494",
-    "@types/react": "19.2.7",
-    "@types/web": "0.0.166",
-    "eslint": "9.19.0",
-    "prettier": "3.8.1",
-    "typescript": "5.9.3"
-  },
+  "type": "module",
   "scripts": {
-    "dev": "remotion studio",
-    "build": "remotion bundle",
-    "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "fetch": "tsx data/fetch-quran.ts && tsx data/fetch-translation.ts && tsx data/fetch-font.ts",
+    "verify": "tsx data/verify.ts",
+    "ingest": "tsx data/ingest.ts",
+    "typecheck": "tsc --noEmit"
   },
-  "sideEffects": [
-    "*.css"
-  ]
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3"
+  }
 }
