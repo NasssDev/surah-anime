@@ -17,23 +17,26 @@
  *
  * Script DÉTERMINISTE : ffprobe + ffmpeg. Aucun appel LLM.
  *
- * Usage : tsx data/ingest.ts
+ * Usage : tsx data/ingest.ts [numéro de sourate]   (défaut : 105)
  * Sortie : 0 si tout s'est bien passé, 1 en cas d'échec sur au moins un fichier.
  */
 
 import { execFile } from 'node:child_process';
 import { readdir, rename, stat, unlink, access } from 'node:fs/promises';
 import { constants as FS } from 'node:fs';
-import { relative, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
+
+import { REPO_ROOT, parseCli, sceneAssetsDir } from './lib/paths.ts';
 
 const run = promisify(execFile);
 
 // ─── Paramètres ──────────────────────────────────────────────────────────────
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SCENES_DIR = resolve(REPO_ROOT, 'assets', 'scenes');
+const { chapter: CHAPTER } = parseCli();
+
+/** Les assets sont rangés par sourate : un dossier par sourate, .png et .mp4 ensemble. */
+const SCENES_DIR = sceneAssetsDir(CHAPTER);
 
 const CLEAN_SUFFIX = '.clean.mp4';
 const MAX_BUFFER = 16 * 1024 * 1024;
@@ -197,7 +200,8 @@ async function main(): Promise<number> {
   if (!(await exists(SCENES_DIR))) {
     fail(
       `Répertoire introuvable : ${SCENES_DIR}\n` +
-        `  Y déposer les exports (.png et .mp4) avant de lancer l'ingestion.`,
+        `  Créer ce dossier et y déposer les exports (.png et .mp4) de la\n` +
+        `  sourate ${CHAPTER} avant de lancer l'ingestion.`,
     );
   }
 

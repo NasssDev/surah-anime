@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * fetch-translation.ts — traduction française de la sourate 105 (Al-Fil).
+ * fetch-translation.ts — traduction française d'une sourate.
  *
  * Source unique : quranenc.com
  *   GET /api/v1/translation/sura/{clé}/{sourate}
@@ -15,24 +15,30 @@
  * (pas de trim, pas de normalisation, pas de troncature), et l'absence de
  * numéro de version est une erreur bloquante, pas un avertissement.
  *
- * Usage : tsx data/fetch-translation.ts
+ * Usage : tsx data/fetch-translation.ts [numéro de sourate]   (défaut : 105)
  */
 
 import { writeFile, mkdir } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
+
+import { parseCli, translationJsonPath } from './lib/paths.ts';
 
 // ─── Paramètres ──────────────────────────────────────────────────────────────
 
-const CHAPTER = 105;
-const TRANSLATION_KEY = 'french_hameedullah';
+const { chapter: CHAPTER } = parseCli();
+
+/**
+ * Traduction retenue : Rachid Maach (« French Translation - Rachid Maach »).
+ * Surchargeable par TRANSLATION_KEY pour comparer une autre traduction, mais
+ * la valeur par défaut est le choix éditorial du projet, pas un réglage.
+ */
+const TRANSLATION_KEY = process.env.TRANSLATION_KEY?.trim() || 'french_rashid';
 
 const API_BASE = 'https://quranenc.com/api/v1';
 const SURA_URL = `${API_BASE}/translation/sura/${TRANSLATION_KEY}/${CHAPTER}`;
 const LIST_URL = `${API_BASE}/translations/list`;
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT_PATH = resolve(REPO_ROOT, 'data', `translation-${CHAPTER}-fr.json`);
+const OUTPUT_PATH = translationJsonPath(CHAPTER);
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -270,7 +276,7 @@ async function main(): Promise<void> {
       /**
        * L'endpoint renvoie aussi un champ `arabic_text`. Il n'est
        * volontairement PAS stocké : la référence arabe du projet est
-       * data/quran-105.json (Quran Foundation, text_qpc_hafs), source unique.
+       * data/<sourate>/quran.json (Quran Foundation, text_qpc_hafs), source unique.
        */
       arabicTextIntentionallyNotStored: true,
       licence:

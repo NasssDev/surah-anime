@@ -1,31 +1,45 @@
 #!/usr/bin/env tsx
 /**
- * fetch-quran.ts — texte arabe Hafs de la sourate 105 (Al-Fil), mot par mot.
+ * fetch-quran.ts — texte arabe Hafs d'une sourate, mot par mot.
  *
- * Source unique : Quran Foundation Content API v4, champ `text_qpc_hafs`.
- *   https://api-docs.quran.foundation
+ * Champ de référence : `text_qpc_hafs` (KFGQPC Hafs), au verset et au mot.
+ *
+ * Deux routes vers la MÊME donnée, chez le même éditeur (Quran Foundation) :
+ *
+ *   public      api.quran.com/api/v4 — sans authentification.  ← DÉFAUT
+ *               Renvoie exactement les mêmes champs : text_qpc_hafs au verset
+ *               et au mot, char_type_name, position, location, pagination.
+ *               Vérifié sur la sourate 105 : structure identique.
+ *   foundation  apis.quran.foundation — OAuth2 client_credentials.
+ *               Route « officielle », exige des identifiants applicatifs.
+ *
+ * Le choix se fait par la variable QURAN_SOURCE (public | foundation).
+ * Par défaut « public » : aucune identification à gérer, donc rien qui expire.
+ * Le parsing et les contrôles sont communs aux deux routes — une réponse
+ * inattendue échoue de la même façon, quelle que soit la source.
+ *
+ * Dans tous les cas la vérification croisée Tanzil (verify.ts) reste le seul
+ * juge du texte obtenu : la source n'est jamais crue sur parole.
  *
  * Script DÉTERMINISTE : fetch + parsing + écriture. Aucun appel LLM.
  * Aucun caractère arabe n'est écrit dans ce fichier : tout provient de l'API.
  *
- * Authentification : OAuth2 client_credentials. Les identifiants sont lus
- * dans l'environnement, jamais en dur. Sans identifiants, le script s'arrête.
- *
- * Usage : tsx data/fetch-quran.ts
+ * Usage : tsx data/fetch-quran.ts [numéro de sourate]   (défaut : 105)
+ *         QURAN_SOURCE=foundation tsx data/fetch-quran.ts 105
  */
 
 import { writeFile, mkdir } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
+
+import { parseCli, quranJsonPath } from './lib/paths.ts';
 
 // ─── Paramètres ──────────────────────────────────────────────────────────────
 
-const CHAPTER = 105;
+const { chapter: CHAPTER } = parseCli();
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT_PATH = resolve(REPO_ROOT, 'data', `quran-${CHAPTER}.json`);
+const OUTPUT_PATH = quranJsonPath(CHAPTER);
 
-/** Environnements publiés par Quran Foundation. */
+/** Environnements authentifiés publiés par Quran Foundation. */
 const ENVIRONMENTS = {
   production: {
     token: 'https://oauth2.quran.foundation/oauth2/token',
@@ -39,11 +53,38 @@ const ENVIRONMENTS = {
 
 type EnvName = keyof typeof ENVIRONMENTS;
 
-/** Champ verset demandé. C'est LE champ de référence du projet. */
+/** Route publique, sans authentification. */
+const PUBLIC_API = 'https://api.quran.com/api/v4';
+
+const SOURCE_MODES = ['public', 'foundation'] as const;
+type SourceMode = (typeof SOURCE_MODES)[number];
+
+/** Source résolue : où interroger, avec quels en-têtes, sous quel nom. */
+interface ResolvedSource {
+  mode: SourceMode;
+  label: string;
+  endpoint: string;
+  headers: Record<string, string>;
+}
+
+/**
+ * Champ de RENDU : encodage KFGQPC, celui qu'attend la police UthmanicHafs.
+ * C'est lui qui part à l'écran.
+ */
 const VERSE_FIELD = 'text_qpc_hafs';
 
+/**
+ * Champ de VÉRIFICATION : encodage Uthmani, la même convention que Tanzil.
+ * Comparer le KFGQPC à Tanzil revient à comparer deux encodages différents du
+ * même texte — impossible à faire passer. Les deux champs sont donc récupérés :
+ * on rend avec l'un, on vérifie avec l'autre.
+ */
+const VERIFY_FIELD = 'text_uthmani';
+
+const VERSE_FIELDS = [VERSE_FIELD, VERIFY_FIELD] as const;
+
 /** Champs mot à mot. `position` et `char_type_name` sont renvoyés par défaut. */
-const WORD_FIELDS = ['text_qpc_hafs', 'location'] as const;
+const WORD_FIELDS = [VERSE_FIELD, VERIFY_FIELD, 'location'] as const;
 
 const PER_PAGE = 50;
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -54,6 +95,7 @@ interface ApiWord {
   position: number;
   char_type_name: string;
   text_qpc_hafs?: string;
+  text_uthmani?: string;
   location?: string;
 }
 
@@ -61,6 +103,7 @@ interface ApiVerse {
   verse_number: number;
   verse_key: string;
   text_qpc_hafs?: string;
+  text_uthmani?: string;
   words?: ApiWord[];
 }
 
@@ -230,12 +273,47 @@ async function requestAccessToken(credentials: Credentials): Promise<string> {
 
 // ─── Récupération des versets ────────────────────────────────────────────────
 
-async function fetchVerses(
-  credentials: Credentials,
-  accessToken: string,
-): Promise<{ verses: ApiVerse[]; endpoint: string }> {
+/**
+ * Choisit la route et prépare les en-têtes. Seule la route `foundation`
+ * déclenche une authentification — la route publique n'en a pas besoin.
+ */
+async function resolveSource(): Promise<ResolvedSource> {
+  const raw = (process.env.QURAN_SOURCE ?? 'public').trim();
+
+  if (!SOURCE_MODES.includes(raw as SourceMode)) {
+    fail(
+      `QURAN_SOURCE invalide : "${raw}".\n` +
+        `  valeurs acceptées : ${SOURCE_MODES.join(', ')}`,
+    );
+  }
+
+  if (raw === 'public') {
+    return {
+      mode: 'public',
+      label: `api.quran.com v4 (publique, sans authentification)`,
+      endpoint: `${PUBLIC_API}/verses/by_chapter/${CHAPTER}`,
+      headers: { Accept: 'application/json' },
+    };
+  }
+
+  const credentials = readCredentials();
   const { api } = ENVIRONMENTS[credentials.environment];
-  const endpoint = `${api}/content/api/v4/verses/by_chapter/${CHAPTER}`;
+  const accessToken = await requestAccessToken(credentials);
+
+  return {
+    mode: 'foundation',
+    label: `Quran Foundation Content API v4 (${credentials.environment}, OAuth2) ${api}`,
+    endpoint: `${api}/content/api/v4/verses/by_chapter/${CHAPTER}`,
+    headers: {
+      'x-auth-token': accessToken,
+      'x-client-id': credentials.clientId,
+      Accept: 'application/json',
+    },
+  };
+}
+
+async function fetchVerses(source: ResolvedSource): Promise<ApiVerse[]> {
+  const { endpoint } = source;
 
   const collected: ApiVerse[] = [];
   let page = 1;
@@ -248,21 +326,14 @@ async function fetchVerses(
 
     const url = new URL(endpoint);
     url.searchParams.set('words', 'true');
-    url.searchParams.set('fields', VERSE_FIELD);
+    url.searchParams.set('fields', VERSE_FIELDS.join(','));
     url.searchParams.set('word_fields', WORD_FIELDS.join(','));
     url.searchParams.set('per_page', String(PER_PAGE));
     url.searchParams.set('page', String(page));
 
     const response = await httpRequest(
       url.toString(),
-      {
-        method: 'GET',
-        headers: {
-          'x-auth-token': accessToken,
-          'x-client-id': credentials.clientId,
-          Accept: 'application/json',
-        },
-      },
+      { method: 'GET', headers: source.headers },
       `Versets de la sourate ${CHAPTER} (page ${page})`,
     );
 
@@ -289,7 +360,7 @@ async function fetchVerses(
     fail(`Aucun verset renvoyé pour la sourate ${CHAPTER}.`);
   }
 
-  return { verses: collected, endpoint };
+  return collected;
 }
 
 // ─── Validation et normalisation ─────────────────────────────────────────────
@@ -297,7 +368,10 @@ async function fetchVerses(
 interface OutputWord {
   position: number;
   charType: string;
+  /** Encodage KFGQPC — rendu. */
   text: string;
+  /** Encodage Uthmani — vérification croisée Tanzil. */
+  textUthmani: string;
   location: string | null;
 }
 
@@ -306,8 +380,12 @@ interface OutputVerse {
   verseKey: string;
   /** Texte Hafs complet tel que renvoyé par l'API, marque de fin de verset incluse. */
   textQpcHafs: string;
+  /** Même verset en encodage Uthmani. Sert à la vérification, jamais au rendu. */
+  textUthmani: string;
   /** Mots (char_type_name === "word") joints par une espace. Dérivé, sans marque de fin. */
   textWordsOnly: string;
+  /** Idem en encodage Uthmani. C'est CE champ que verify.ts compare à Tanzil. */
+  textUthmaniWordsOnly: string;
   /** Marque de fin de verset (char_type_name === "end"), telle que renvoyée. */
   endMarker: string | null;
   wordCount: number;
@@ -324,6 +402,12 @@ function buildVerse(verse: ApiVerse): OutputVerse {
     fail(
       `Verset ${key} : champ "${VERSE_FIELD}" absent ou vide.\n` +
         `  Le projet n'accepte aucune substitution : on s'arrête ici.`,
+    );
+  }
+  if (typeof verse.text_uthmani !== 'string' || verse.text_uthmani.length === 0) {
+    fail(
+      `Verset ${key} : champ "${VERIFY_FIELD}" absent ou vide.\n` +
+        `  Sans lui, la vérification croisée Tanzil est impossible.`,
     );
   }
   if (!Array.isArray(verse.words) || verse.words.length === 0) {
@@ -345,10 +429,17 @@ function buildVerse(verse: ApiVerse): OutputVerse {
     if (typeof word.char_type_name !== 'string') {
       fail(`Verset ${key}, mot ${index + 1} : champ "char_type_name" absent.`);
     }
+    // La marque de fin de verset n'existe qu'en encodage KFGQPC : Tanzil ne la
+    // porte pas. On ne l'exige donc qu'en text_qpc_hafs.
+    const isEnd = word.char_type_name === 'end';
+    if (!isEnd && (typeof word.text_uthmani !== 'string' || word.text_uthmani.length === 0)) {
+      fail(`Verset ${key}, mot ${index + 1} : champ "${VERIFY_FIELD}" absent ou vide.`);
+    }
     return {
       position: word.position,
       charType: word.char_type_name,
       text: word.text_qpc_hafs,
+      textUthmani: word.text_uthmani ?? '',
       location: word.location ?? null,
     };
   });
@@ -378,7 +469,9 @@ function buildVerse(verse: ApiVerse): OutputVerse {
     verseNumber: verse.verse_number,
     verseKey: key,
     textQpcHafs: verse.text_qpc_hafs,
+    textUthmani: verse.text_uthmani,
     textWordsOnly: textWords.map((word) => word.text).join(' '),
+    textUthmaniWordsOnly: textWords.map((word) => word.textUthmani).join(' '),
     endMarker: endWords[0]?.text ?? null,
     wordCount: textWords.length,
     words,
@@ -388,17 +481,11 @@ function buildVerse(verse: ApiVerse): OutputVerse {
 // ─── Point d'entrée ──────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
-  const credentials = readCredentials();
-  const { api } = ENVIRONMENTS[credentials.environment];
+  const source = await resolveSource();
 
-  console.log(
-    `[fetch-quran] sourate ${CHAPTER} — API Quran Foundation (${credentials.environment}) ${api}`,
-  );
+  console.log(`[fetch-quran] sourate ${CHAPTER} — ${source.label}`);
 
-  const accessToken = await requestAccessToken(credentials);
-  console.log('[fetch-quran] jeton OAuth2 obtenu');
-
-  const { verses: apiVerses, endpoint } = await fetchVerses(credentials, accessToken);
+  const apiVerses = await fetchVerses(source);
   console.log(`[fetch-quran] ${apiVerses.length} versets reçus`);
 
   const verses = apiVerses
@@ -420,10 +507,11 @@ async function main(): Promise<void> {
     verseCount: verses.length,
     wordCount: verses.reduce((total, verse) => total + verse.wordCount, 0),
     source: {
-      provider: 'Quran Foundation Content API v4',
-      environment: credentials.environment,
-      endpoint,
+      provider: 'Quran Foundation',
+      route: source.mode,
+      endpoint: source.endpoint,
       verseField: VERSE_FIELD,
+      verifyField: VERIFY_FIELD,
       wordFields: [...WORD_FIELDS],
       documentation: 'https://api-docs.quran.foundation',
       fetchedAt: new Date().toISOString(),

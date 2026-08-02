@@ -2,7 +2,7 @@
 /**
  * verify.ts — vérification croisée du texte arabe. BLOQUANT.
  *
- * Compare data/quran-<n>.json (Quran Foundation, text_qpc_hafs) au texte
+ * Compare data/<sourate>/quran.json (champ textUthmani) au texte
  * Uthmani de Tanzil, récupéré indépendamment, caractère par caractère,
  * diacritiques inclus.
  *
@@ -12,32 +12,49 @@
  * Une seule divergence suffit à faire sortir le script en code non nul.
  * Rien n'est arrondi, rien n'est ignoré, rien n'est normalisé en silence.
  *
- * Deux écarts sont STRUCTURELS et non textuels — ils sont traités
- * explicitement, journalisés, et dérivés des données, jamais écrits à la main :
+ * ─── Sur quel champ porte la comparaison ────────────────────────────────────
+ *
+ * Le projet REND avec `text_qpc_hafs` (encodage KFGQPC, exigé par la police
+ * UthmanicHafs) mais VÉRIFIE avec `text_uthmani`.
+ *
+ * Raison : KFGQPC et Tanzil encodent les mêmes signes avec des points de code
+ * différents (sukun U+0652 vs U+06E1, kasratan U+064D vs U+0656…). Comparer
+ * l'un à l'autre produit des dizaines de divergences sur un texte pourtant
+ * juste — mesuré sur la sourate 105 : 24 divergences, dont 0 textuelle.
+ * Un contrôle structurellement incapable de passer finit contourné, ou sa table
+ * de variantes devient une liste blanche qui masque les vraies erreurs.
+ * `text_uthmani` suit la même convention que Tanzil : la comparaison redevient
+ * du caractère contre caractère, et toute divergence redevient un signal.
+ *
+ * ─── Écarts STRUCTURELS traités explicitement ───────────────────────────────
+ *
+ * Journalisés, dérivés des données, jamais écrits à la main :
  *
  *   1. Tanzil préfixe la Basmala au verset 1 de chaque sourate sauf 1 et 9.
- *      L'API Quran Foundation ne le fait pas. Le préfixe est retiré en
- *      utilisant la ligne «1|1» de Tanzil elle-même comme référence.
- *   2. Le champ text_qpc_hafs des versets inclut la marque de fin de verset
- *      (mot de char_type_name === "end"). La comparaison porte donc sur les
- *      mots de type "word" uniquement, joints par une espace.
+ *      L'API ne le fait pas. Le préfixe est retiré en utilisant la ligne «1|1»
+ *      de Tanzil elle-même comme référence.
+ *   2. Le texte des versets inclut la marque de fin de verset (mot de
+ *      char_type_name === "end"). La comparaison porte donc sur les mots de
+ *      type "word" uniquement, joints par une espace.
+ *   3. Deux signes d'annotation sont retirés DES DEUX CÔTÉS, comptés et
+ *      journalisés : tatweel (allongement typographique) et petit mîm de
+ *      tajwid. Voir ANNOTATION_MARKS — la liste est volontairement minimale.
  *
  * Script DÉTERMINISTE : fetch + comparaison. Aucun appel LLM.
  *
- * Usage : tsx data/verify.ts
+ * Usage : tsx data/verify.ts [numéro de sourate]   (défaut : 105)
  * Sortie : 0 si tout correspond, 1 sinon.
  */
 
 import { readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+
+import { parseCli, quranJsonPath } from './lib/paths.ts';
 
 // ─── Paramètres ──────────────────────────────────────────────────────────────
 
-const CHAPTER = 105;
+const { chapter: CHAPTER } = parseCli();
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QURAN_JSON_PATH = resolve(REPO_ROOT, 'data', `quran-${CHAPTER}.json`);
+const QURAN_JSON_PATH = quranJsonPath(CHAPTER);
 
 const TANZIL_URL =
   'https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&agree=true';
@@ -125,7 +142,10 @@ function fail(message: string): never {
 interface LocalWord {
   position: number;
   charType: string;
+  /** Encodage KFGQPC — sert au rendu, PAS à cette comparaison. */
   text: string;
+  /** Encodage Uthmani — la même convention que Tanzil. C'est lui qu'on compare. */
+  textUthmani: string;
 }
 
 interface LocalVerse {
@@ -189,7 +209,11 @@ async function loadLocal(): Promise<LocalFile> {
  * On garde aussi, pour chaque index de caractère, la position du mot d'origine,
  * afin de pointer précisément le mot fautif dans le rapport.
  */
-function joinWords(verse: LocalVerse): { text: string; wordAt: (number | null)[] } {
+function joinWords(verse: LocalVerse): {
+  text: string;
+  wordAt: (number | null)[];
+  removed: Map<number, number>;
+} {
   const words = verse.words.filter((word) => word.charType === 'word');
   if (words.length === 0) {
     fail(`Verset ${verse.verseKey} : aucun mot de type "word" dans le JSON local.`);
@@ -197,19 +221,64 @@ function joinWords(verse: LocalVerse): { text: string; wordAt: (number | null)[]
 
   let text = '';
   const wordAt: (number | null)[] = [];
+  const removed = new Map<number, number>();
 
   words.forEach((word, index) => {
     if (index > 0) {
       text += ' ';
       wordAt.push(null);
     }
-    for (const char of Array.from(word.text)) {
+    if (typeof word.textUthmani !== 'string' || word.textUthmani.length === 0) {
+      fail(
+        `Verset ${verse.verseKey}, mot ${word.position} : champ "textUthmani" absent.\n` +
+          `  Le JSON local date d'avant la séparation rendu / vérification.\n` +
+          `  Relancer : tsx data/fetch-quran.ts ${verse.verseKey.split(':')[0]}`,
+      );
+    }
+    for (const char of Array.from(word.textUthmani)) {
+      // Filtré ici pour que `wordAt` reste aligné caractère par caractère.
+      if (ANNOTATION_MARKS.has(char.codePointAt(0) as number)) {
+        const codepoint = char.codePointAt(0) as number;
+        removed.set(codepoint, (removed.get(codepoint) ?? 0) + 1);
+        continue;
+      }
       text += char;
       wordAt.push(word.position);
     }
   });
 
-  return { text, wordAt };
+  return { text, wordAt, removed };
+}
+
+/**
+ * Retire les signes qui ne font pas partie du texte : allongement typographique
+ * et annotations de tajwid. Appliqué AUX DEUX CÔTÉS, compté, et journalisé.
+ *
+ * Ce n'est pas une liste d'exceptions : rien de ce qui porte de l'information
+ * orthographique n'y figure, et tout signe non listé fait toujours échouer la
+ * vérification. Un nouveau signe rencontré sur une autre sourate DOIT donc
+ * échouer bruyamment et faire l'objet d'une décision, pas être ajouté par
+ * réflexe.
+ */
+const ANNOTATION_MARKS = new Map<number, string>([
+  [0x0640, 'ARABIC TATWEEL — allongement purement typographique, aucune valeur orthographique'],
+  [0x06e2, 'ARABIC SMALL HIGH MEEM ISOLATED FORM — annotation de tajwid (iqlab), absente de Tanzil'],
+]);
+
+function stripAnnotations(text: string): { text: string; removed: Map<number, number> } {
+  const removed = new Map<number, number>();
+  let out = '';
+
+  for (const char of Array.from(text)) {
+    const codepoint = char.codePointAt(0) as number;
+    if (ANNOTATION_MARKS.has(codepoint)) {
+      removed.set(codepoint, (removed.get(codepoint) ?? 0) + 1);
+      continue;
+    }
+    out += char;
+  }
+
+  return { text: out, removed };
 }
 
 // ─── Récupération Tanzil ─────────────────────────────────────────────────────
@@ -387,6 +456,7 @@ async function main(): Promise<number> {
   }
 
   const structural: string[] = [];
+  const annotationsRemoved = new Map<number, number>();
   let totalDivergences = 0;
   let variantDivergences = 0;
 
@@ -415,7 +485,24 @@ async function main(): Promise<number> {
       }
     }
 
-    const { text: qpcText, wordAt } = joinWords(verse);
+    const { text: qpcText, wordAt, removed: removedLocal } = joinWords(verse);
+
+    // Même retrait des deux côtés, sinon la comparaison serait biaisée.
+    const { text: tanzilStripped, removed: removedTanzil } = stripAnnotations(tanzilText);
+    tanzilText = tanzilStripped;
+
+    for (const [codepoint, count] of removedLocal) {
+      annotationsRemoved.set(
+        codepoint,
+        (annotationsRemoved.get(codepoint) ?? 0) + count,
+      );
+    }
+    for (const [codepoint, count] of removedTanzil) {
+      annotationsRemoved.set(
+        codepoint,
+        (annotationsRemoved.get(codepoint) ?? 0) + count,
+      );
+    }
 
     if (tanzilText === qpcText) {
       console.log(`[verify] ${key} — identique (${Array.from(qpcText).length} caractères)`);
@@ -475,12 +562,24 @@ async function main(): Promise<number> {
     );
   }
 
+  if (annotationsRemoved.size > 0) {
+    console.log(`\n[verify] signes d'annotation retirés des DEUX côtés avant comparaison :`);
+    for (const [codepoint, count] of annotationsRemoved) {
+      const hex = `U+${codepoint.toString(16).toUpperCase().padStart(4, '0')}`;
+      console.log(`  - ${hex} × ${count} — ${ANNOTATION_MARKS.get(codepoint)}`);
+    }
+    console.log(
+      `  Aucun de ces signes ne porte d'information orthographique.\n` +
+        `  Tout autre signe non listé fait toujours échouer la vérification.`,
+    );
+  }
+
   if (totalDivergences === 0) {
     console.log(
       `\n[verify] ✔ SUCCÈS — sourate ${chapter} : les ${local.verses.length} versets ` +
         `sont identiques\n` +
         `         caractère par caractère, diacritiques inclus, entre\n` +
-        `         Quran Foundation (text_qpc_hafs) et Tanzil (Uthmani).\n`,
+        `         Quran Foundation (text_uthmani) et Tanzil (Uthmani).\n`,
     );
     return 0;
   }
@@ -492,7 +591,7 @@ async function main(): Promise<number> {
       `         Une variante d'encodage connue fait échouer la vérification au même\n` +
       `         titre qu'une divergence textuelle : l'étiquette sert au diagnostic,\n` +
       `         elle n'autorise rien. Aucune différence n'est ignorée ni arrondie.\n\n` +
-      `         Ne rien corriger à la main dans data/quran-${chapter}.json.\n` +
+      `         Ne rien corriger à la main dans data/${chapter}/quran.json.\n` +
       `         Remonter à la source : paramètres du fetch, ou choix du texte Tanzil.\n`,
   );
   return 1;

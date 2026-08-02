@@ -7,7 +7,10 @@
   "scripts": {
     "fetch": "tsx data/fetch-quran.ts && tsx data/fetch-translation.ts && tsx data/fetch-font.ts",
     "verify": "tsx data/verify.ts",
+    "timings": "tsx data/fetch-timings.ts",
     "ingest": "tsx data/ingest.ts",
+    "scenes": "tsx data/validate-scenes.ts",
+    "timeline": "tsx data/build-timeline.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
