@@ -1,1 +1,7 @@
-@import "tailwindcss";
+/* Pas de Tailwind : la typographie arabe demande un contrôle au pixel. */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}

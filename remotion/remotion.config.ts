@@ -6,8 +6,10 @@
  */
 
 import { Config } from "@remotion/cli/config";
-import { enableTailwind } from '@remotion/tailwind-v4';
 
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
-Config.overrideWebpackConfig(enableTailwind);
+
+// public/ contient deux liens symboliques vers data/ et assets/ de la racine.
+// staticFile("data/105/timeline.json") et staticFile("assets/scenes/105/s01.png")
+// pointent donc sur les fichiers du dépôt, sans copie ni duplication.
