@@ -1,0 +1,54 @@
+{
+  "chapter": 105,
+  "verseCount": 5,
+  "translation": {
+    "key": "french_rashid",
+    "version": "1.0.3",
+    "title": "French Translation - Rachid Maach",
+    "languageIsoCode": "fr",
+    "direction": "ltr",
+    "lastUpdate": 1782043143,
+    "lastUpdateIso": "2026-06-21T11:59:03.000Z"
+  },
+  "source": {
+    "provider": "quranenc.com",
+    "suraUrl": "https://quranenc.com/api/v1/translation/sura/french_rashid/105",
+    "catalogUrl": "https://quranenc.com/api/v1/translations/list",
+    "arabicTextIntentionallyNotStored": true,
+    "licence": "Rediffusion autorisée sans modification, ajout ni suppression ; source citée et numéro de version mentionné ; mise à jour vers la dernière version publiée.",
+    "verbatim": true,
+    "fetchedAt": "2026-07-30T16:39:18.316Z"
+  },
+  "verses": [
+    {
+      "verseNumber": 1,
+      "verseKey": "105:1",
+      "translation": "Ne connais-tu pas le sort réservé par ton Seigneur à l’armée des éléphants[1] ?",
+      "footnotes": "[1] Une armée venue, avant l’avènement de l’islam, du Yémen sur des éléphants afin de détruire le Sanctuaire de la Mecque, mais qui fut exterminée comme le décrit cette sourate (Voir la biographie du Prophète en annexe)."
+    },
+    {
+      "verseNumber": 2,
+      "verseKey": "105:2",
+      "translation": "N’a-t-Il pas déjoué leur plan malveillant,",
+      "footnotes": ""
+    },
+    {
+      "verseNumber": 3,
+      "verseKey": "105:3",
+      "translation": "suscitant contre eux des nuées d’oiseaux,",
+      "footnotes": ""
+    },
+    {
+      "verseNumber": 4,
+      "verseKey": "105:4",
+      "translation": "qui lancèrent sur eux des pierres d’argile,",
+      "footnotes": ""
+    },
+    {
+      "verseNumber": 5,
+      "verseKey": "105:5",
+      "translation": "les réduisant à l’état de paille déchiquetée ?",
+      "footnotes": ""
+    }
+  ]
+}

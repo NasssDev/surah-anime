@@ -1,0 +1,168 @@
+{
+  "chapter": 105,
+  "verseCount": 5,
+  "reciter": {
+    "key": "alili",
+    "label": "Aziz Alili",
+    "qdcReciterId": 44
+  },
+  "audio": {
+    "path": "assets/audio/alili/105.mp3",
+    "sourceUrl": "https://download.quranicaudio.com/quran/aziz_alili//105.mp3",
+    "durationMs": 32008,
+    "declaredDurationMs": 32000,
+    "leadInMs": 4644,
+    "tailMs": 367
+  },
+  "assetsDir": "assets/scenes/105",
+  "uncovered": {
+    "leadIn": {
+      "startMs": 0,
+      "endMs": 4644,
+      "durationMs": 4644
+    },
+    "tail": {
+      "startMs": 31641,
+      "endMs": 32008,
+      "durationMs": 367
+    }
+  },
+  "coverage": {
+    "startMs": 4644,
+    "endMs": 31641,
+    "durationMs": 26997
+  },
+  "builtAt": "2026-07-31T17:51:05.912Z",
+  "scenes": [
+    {
+      "id": "s01",
+      "block": "abraha",
+      "type": "still",
+      "verses": [
+        1
+      ],
+      "startMs": 4644,
+      "endMs": 10856,
+      "durationMs": 6212,
+      "asset": "s01.png",
+      "clip": null,
+      "clipDurationMs": null,
+      "clipTrimmedMs": 0,
+      "stillFillMs": 6212,
+      "parts": [
+        {
+          "kind": "still",
+          "source": "s01.png",
+          "startMs": 4644,
+          "endMs": 10856,
+          "durationMs": 6212
+        }
+      ],
+      "justification": "Plan d'ensemble, l'armée vue de dos face à la vallée : la profondeur suffit, un travelling lent la porte mieux qu'un mouvement."
+    },
+    {
+      "id": "s02",
+      "block": "abraha",
+      "type": "still",
+      "verses": [
+        2
+      ],
+      "startMs": 10856,
+      "endMs": 15849,
+      "durationMs": 4993,
+      "asset": "s02.png",
+      "clip": null,
+      "clipDurationMs": null,
+      "clipTrimmedMs": 0,
+      "stillFillMs": 4993,
+      "parts": [
+        {
+          "kind": "still",
+          "source": "s02.png",
+          "startMs": 10856,
+          "endMs": 15849,
+          "durationMs": 4993
+        }
+      ],
+      "justification": "La ruse déjouée est un arrêt, pas une action : l'immobilité de l'image fixe sert le sens."
+    },
+    {
+      "id": "s03",
+      "block": "tayr",
+      "type": "still",
+      "verses": [
+        3
+      ],
+      "startMs": 15849,
+      "endMs": 20962,
+      "durationMs": 5113,
+      "asset": "s03.png",
+      "clip": null,
+      "clipDurationMs": null,
+      "clipTrimmedMs": 0,
+      "stillFillMs": 5113,
+      "parts": [
+        {
+          "kind": "still",
+          "source": "s03.png",
+          "startMs": 15849,
+          "endMs": 20962,
+          "durationMs": 5113
+        }
+      ],
+      "justification": "Ciel très large, armée réduite à une ligne d'horizon ; le mouvement des volées est déjà inscrit dans la composition."
+    },
+    {
+      "id": "s04",
+      "block": "tayr",
+      "type": "still",
+      "verses": [
+        4
+      ],
+      "startMs": 20962,
+      "endMs": 27173,
+      "durationMs": 6211,
+      "asset": "s04.png",
+      "clip": null,
+      "clipDurationMs": null,
+      "clipTrimmedMs": 0,
+      "stillFillMs": 6211,
+      "parts": [
+        {
+          "kind": "still",
+          "source": "s04.png",
+          "startMs": 20962,
+          "endMs": 27173,
+          "durationMs": 6211
+        }
+      ],
+      "justification": "Chute de pierres en contre-plongée — candidat naturel au clip animé, gardé en still tant que l'image n'est pas conforme (oeil visible)."
+    },
+    {
+      "id": "s05",
+      "block": "asf",
+      "type": "still",
+      "verses": [
+        5
+      ],
+      "startMs": 27173,
+      "endMs": 31641,
+      "durationMs": 4468,
+      "asset": "s05.png",
+      "clip": null,
+      "clipDurationMs": null,
+      "clipTrimmedMs": 0,
+      "stillFillMs": 4468,
+      "parts": [
+        {
+          "kind": "still",
+          "source": "s05.png",
+          "startMs": 27173,
+          "endMs": 31641,
+          "durationMs": 4468
+        }
+      ],
+      "justification": "Champ vide au petit matin : rien ne bouge, c'est le propos du verset."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "chapter": 105,
+  "verseCount": 5,
+  "reciter": {
+    "key": "alili",
+    "label": "Aziz Alili",
+    "qdcReciterId": 44
+  },
+  "audio": {
+    "path": "assets/audio/alili/105.mp3",
+    "sourceUrl": "https://download.quranicaudio.com/quran/aziz_alili//105.mp3",
+    "durationMs": 32008,
+    "declaredDurationMs": 32000,
+    "leadInMs": 4644,
+    "tailMs": 367
+  },
+  "source": {
+    "provider": "quran.com public API (qdc)",
+    "endpoint": "https://api.quran.com/api/qdc/audio/reciters/44/audio_files?chapter=105&segments=true",
+    "documentation": "https://api-docs.quran.foundation",
+    "wordSegmentsAvailable": false,
+    "toleranceMs": 1000,
+    "fetchedAt": "2026-07-30T16:39:20.458Z"
+  },
+  "verses": [
+    {
+      "verseNumber": 1,
+      "verseKey": "105:1",
+      "startMs": 4644,
+      "endMs": 10856,
+      "durationMs": 6212,
+      "wordSegments": null
+    },
+    {
+      "verseNumber": 2,
+      "verseKey": "105:2",
+      "startMs": 10856,
+      "endMs": 15849,
+      "durationMs": 4993,
+      "wordSegments": null
+    },
+    {
+      "verseNumber": 3,
+      "verseKey": "105:3",
+      "startMs": 15849,
+      "endMs": 20962,
+      "durationMs": 5113,
+      "wordSegments": null
+    },
+    {
+      "verseNumber": 4,
+      "verseKey": "105:4",
+      "startMs": 20962,
+      "endMs": 27173,
+      "durationMs": 6211,
+      "wordSegments": null
+    },
+    {
+      "verseNumber": 5,
+      "verseKey": "105:5",
+      "startMs": 27173,
+      "endMs": 31641,
+      "durationMs": 4468,
+      "wordSegments": null
+    }
+  ]
+}

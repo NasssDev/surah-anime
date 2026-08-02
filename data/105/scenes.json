@@ -1,0 +1,66 @@
+{
+  "chapter": 105,
+  "_lisezMoi": [
+    "Fichier ÉDITORIAL, écrit à la main. Aucun script ne le génère ni ne le réécrit.",
+    "Il ne contient QUE des numéros de versets : jamais de texte arabe, jamais de traduction.",
+    "",
+    "Champs d'une scène :",
+    "  id            identifiant court, unique, séquentiel : s01, s02, s03…",
+    "  verses        versets couverts, ex. [1] ou [1, 2] pour un groupe thématique.",
+    "                Contigus obligatoirement. L'union de toutes les scènes doit couvrir",
+    "                la sourate entière, chaque verset une fois et une seule.",
+    "  block         identifiant du bloc thématique — l'unité de fabrication.",
+    "                Plusieurs scènes d'un même bloc partagent direction artistique et décor.",
+    "  type          \"still\" (image fixe animée) ou \"veo\" (clip généré).",
+    "  asset         nom du .png, TOUJOURS présent, y compris en type \"veo\".",
+    "                Le .png est le filet de sécurité et le prolongement du clip.",
+    "  clip          nom du .mp4, uniquement si type vaut \"veo\". Même radical que le .png.",
+    "  justification une ligne : pourquoi ce type plutôt que l'autre.",
+    "",
+    "Les fichiers vivent dans assets/scenes/105/.",
+    "Champs vides = gabarit à compléter ; npm run scenes le signalera.",
+    "Vérifier :  npm run scenes      Construire le montage :  npm run timeline"
+  ],
+  "scenes": [
+    {
+      "id": "s01",
+      "verses": [1],
+      "block": "abraha",
+      "type": "still",
+      "asset": "s01.png",
+      "justification": "Plan d'ensemble, l'armée vue de dos face à la vallée : la profondeur suffit, un travelling lent la porte mieux qu'un mouvement."
+    },
+    {
+      "id": "s02",
+      "verses": [2],
+      "block": "abraha",
+      "type": "still",
+      "asset": "s02.png",
+      "justification": "La ruse déjouée est un arrêt, pas une action : l'immobilité de l'image fixe sert le sens."
+    },
+    {
+      "id": "s03",
+      "verses": [3],
+      "block": "tayr",
+      "type": "still",
+      "asset": "s03.png",
+      "justification": "Ciel très large, armée réduite à une ligne d'horizon ; le mouvement des volées est déjà inscrit dans la composition."
+    },
+    {
+      "id": "s04",
+      "verses": [4],
+      "block": "tayr",
+      "type": "still",
+      "asset": "s04.png",
+      "justification": "Chute de pierres en contre-plongée — candidat naturel au clip animé, gardé en still tant que l'image n'est pas conforme (oeil visible)."
+    },
+    {
+      "id": "s05",
+      "verses": [5],
+      "block": "asf",
+      "type": "still",
+      "asset": "s05.png",
+      "justification": "Champ vide au petit matin : rien ne bouge, c'est le propos du verset."
+    }
+  ]
+}
