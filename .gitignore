@@ -19,6 +19,17 @@ assets/audio/*
 !assets/scenes/.gitkeep
 !assets/audio/.gitkeep
 
+# --- Police : candidat en attente de décision ---
+# fetch-font.ts n'écrase jamais la police. Hash différent → il dépose un «.new»
+# à côté et sort en code 2. Versionner ce fichier reviendrait à adopter en
+# silence une police qu'on n'a pas encore validée.
+assets/fonts/*.new
+
+# --- Réglages locaux d'agent ---
+# Permissions et préférences propres à une machine, jamais partagées.
+.claude/settings.local.json
+**/.claude/settings.local.json
+
 # --- Caches outils ---
 .cache/
 .parcel-cache/
